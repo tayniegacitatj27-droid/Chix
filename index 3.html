@@ -182,7 +182,7 @@
         return !!GEMINI_API_KEY;
     }
     const MODEL = "gemini-3.5-flash-lite"; // lighter and faster
-    const FAST_VOICE = false; // false = natural Gemini voice; true = browser voice (faster, robotic)
+    const FAST_VOICE = true; // false = natural Gemini voice; true = browser voice (faster, robotic)
     const TTS_MODEL = "gemini-3.8-flash-lite-tts"; // or "gemini-3.8-flash-tts": more expressive
     let VOICE = "Achird"; // also try "Kore", "Leda", "Aoede", "Charon", "Sulafat"
     const VOICE_STYLE = "casual, friendly";
@@ -206,6 +206,7 @@
 
     // Load voices
     let selectedVoice = null;
+    let chosenVoice = "";
     let replyLang = "fil-PH"; // used by the backup browser voice
     function loadVoices() {
         const voices = window.speechSynthesis.getVoices();
@@ -295,6 +296,9 @@
             window.speechSynthesis.getVoices().find(v => v.lang.replace("_", "-").startsWith(replyLang.slice(0, 2)));
         utterance.lang = replyLang;
         if (match || selectedVoice) utterance.voice = match || selectedVoice;
+        const chosen = window.speechSynthesis.getVoices().find(v => v.name === chosenVoice);
+        if (chosen) { utterance.voice = chosen; utterance.lang = chosen.lang; }
+        utterance.pitch = 1.15; // medyo pambata; 1 = normal
         utterance.onstart = startTalking;
         utterance.onend = doneTalking;
         utterance.onerror = () => finishTurn("EMO lost his voice. Click to try again.");
@@ -619,25 +623,23 @@
         if (!panel.hidden) showPanel();
     };
 
-    // PAGPILI NG BOSES: [pangalan, tawag sa menu, taas ng tono]
-    const VOICES = [
-        ["Achird", "Lalaki (bata)", 1.18], ["Achird", "Lalaki (normal)", 1],
-        ["Puck", "Lalaki masigla", 1], ["Charon", "Lalaki kalmado", 1],
-        ["BROWSER", "Libre, walang limit", 1],
-        ["Leda", "Babae (bata)", 1.08], ["Sulafat", "Babae malambing", 1], ["Kore", "Babae matatag", 1]
-    ];
+    // PAGPILI NG BOSES: mga boses na meron sa device mismo
     const voiceSel = document.getElementById("voiceSel");
-    VOICES.forEach((v, i) => voiceSel.add(new Option("🔊 " + v[1], i)));
-    function pickVoice(i) {
-        const v = VOICES[i] || VOICES[0];
-        VOICE = v[0];
-        KID_PITCH = v[2];
-        voiceSel.value = VOICES.indexOf(v);
+    voiceSel.style.maxWidth = "150px";
+    try { chosenVoice = localStorage.getItem("emoVoiceName") || ""; } catch {}
+    function listVoices() {
+        voiceSel.textContent = "";
+        voiceSel.add(new Option("🔊 Auto", ""));
+        for (const v of window.speechSynthesis.getVoices()) {
+            if (/^(fil|tl|en)/i.test(v.lang)) voiceSel.add(new Option(v.name, v.name));
+        }
+        voiceSel.value = chosenVoice;
     }
-    try { pickVoice(Number(localStorage.getItem("emoVoice")) || 0); } catch { pickVoice(0); }
+    listVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", listVoices);
     voiceSel.onchange = () => {
-        pickVoice(Number(voiceSel.value));
-        try { localStorage.setItem("emoVoice", voiceSel.value); } catch {}
+        chosenVoice = voiceSel.value;
+        try { localStorage.setItem("emoVoiceName", chosenVoice); } catch {}
     };
 </script>
 </body>
